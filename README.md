@@ -2,6 +2,12 @@
 
 A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging. Preview 0.1.0 is designed for Android 11 and later.
 
+## Images
+
+<img src="docs/images/moji-dragon.png" alt="Moji the lavender baby dragon" width="200">
+
+[Desktop website screenshot](docs/images/website-desktop.png) · [Mobile website screenshot](docs/images/website-mobile.png)
+
 ## Manufacturer support
 
 | Company or brand | Cleanup coverage in 0.1.0 |
