@@ -1,0 +1,64 @@
+name: Signed Android release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment: android-release
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+      - name: Sign, verify and publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOJI_KEYSTORE_BASE64: ${{ secrets.MOJI_KEYSTORE_BASE64 }}
+          MOJI_STORE_PASSWORD: ${{ secrets.MOJI_STORE_PASSWORD }}
+          MOJI_KEY_PASSWORD: ${{ secrets.MOJI_KEY_PASSWORD }}
+          MOJI_KEY_ALIAS: ${{ vars.MOJI_KEY_ALIAS }}
+          MOJI_CERT_SHA256: ${{ vars.MOJI_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          store="$RUNNER_TEMP/moji-release.p12"
+          trap 'rm -f "$store"' EXIT
+          input=app/build/outputs/apk/release/app-release-unsigned.apk
+          version=$("$tools/aapt2" dump badging "$input" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
+          code=$("$tools/aapt2" dump badging "$input" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
+          [[ "$GITHUB_REF_NAME" == "v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ && -n "$code" ]]
+          [[ -n "$MOJI_KEYSTORE_BASE64" && -n "$MOJI_STORE_PASSWORD" && -n "$MOJI_KEY_PASSWORD" && -n "$MOJI_KEY_ALIAS" && -n "$MOJI_CERT_SHA256" ]]
+          printf '%s' "$MOJI_KEYSTORE_BASE64" | base64 --decode > "$store"
+          apk="moji-$version.apk"
+          "$tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$store" --ks-key-alias "$MOJI_KEY_ALIAS" --ks-pass env:MOJI_STORE_PASSWORD \
+            --key-pass env:MOJI_KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/signer"
+          signer=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signer")
+          [[ "${signer,,}" == "${MOJI_CERT_SHA256,,}" ]]
+          sha256sum "$apk" > "$apk.sha256"
+          digest=$(cut -d' ' -f1 "$apk.sha256")
+          if [[ "$version" == *-beta.* ]]; then flags=(--prerelease); channel=beta; else flags=(--latest); channel=stable; fi
+          jq -n --arg package io.github.emochuddam.debloater --arg version "$version" --argjson versionCode "$code" \
+            --arg asset "$apk" --arg sha256 "$digest" --arg signer "$signer" --arg channel "$channel" \
+            '{package:$package,version:$version,versionCode:$versionCode,asset:$asset,sha256:$sha256,signerSha256:$signer,channel:$channel}' > release-metadata.json
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" release-metadata.json CHANGELOG.md \
+            --verify-tag --title "Moji The Debloater $version" --notes-file CHANGELOG.md "${flags[@]}"
+  refresh-pages:
+    needs: build
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

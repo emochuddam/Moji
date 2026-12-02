@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0
+
+- Native Android preview with Apps, Device, Restore and Settings tabs.
+- Same-device Wireless debugging pairing, port discovery and manual reconnect.
+- Conservative iQOO/vivo package rules, explicit review and local restore history.
+- Light, Dark, AMOLED and System themes, plus a native animated dragon.
+- GitHub community links and a release-aware Pages source site.

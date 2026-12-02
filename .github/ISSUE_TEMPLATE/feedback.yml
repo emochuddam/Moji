@@ -1,0 +1,14 @@
+name: Feedback
+description: Share your experience
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: This issue will be public. Leave out personal details, pairing codes, device identifiers and full package lists.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Describe what happened or what you would like to see.
+    validations:
+      required: true

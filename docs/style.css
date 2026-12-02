@@ -1,0 +1,56 @@
+:root{color-scheme:light;--ink:#241739;--muted:#4e425e;--accent:#624493;--pearl:#f8f7fd;--canvas:#fff;--border:#e2d9f1;--hero-a:#f2e6ff;--hero-b:#e0ebff;--tile:#eee8fa}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--pearl);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:.2em}
+a:focus-visible{outline:3px solid #7353ae;outline-offset:4px;border-radius:5px}
+h1,h2,h3,p{margin:0}
+h2{font-size:clamp(1.65rem,3.4vw,2.4rem);letter-spacing:-.035em;line-height:1.15;margin-bottom:1rem}
+h3{font-size:1.13rem;line-height:1.3;margin-bottom:.45rem}
+p,li,span.release{color:var(--muted)}
+ol{margin:.35rem 0 0;padding-left:1.3rem}
+li+li{margin-top:.4rem}
+.shell{width:min(72rem,100% - 2rem);margin-inline:auto}
+.skip{position:fixed;left:1rem;top:-6rem;z-index:3;background:var(--canvas);padding:.75rem}
+.skip:focus{top:1rem}
+.top{display:flex;align-items:center;justify-content:space-between;gap:.25rem 1rem;flex-wrap:wrap;padding:.8rem 0}
+nav{display:flex;gap:1rem;flex-wrap:wrap}
+nav a,.brand,.textlink{display:inline-flex;align-items:center;min-height:44px}
+nav a{font-size:.9rem;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.brand{gap:.6rem;text-decoration:none;color:var(--ink);font-weight:800}
+.brand span,.tile{display:grid;place-items:center;background:var(--tile);color:var(--accent);border-radius:12px;width:2.3rem;height:2.3rem}
+.hero{display:grid;overflow:hidden;position:relative;isolation:isolate;align-items:center;background:linear-gradient(120deg,var(--hero-a),var(--hero-b));border:1px solid var(--border);border-radius:1.65rem;padding:clamp(1.25rem,5vw,4rem)}
+.hero-copy{z-index:1}
+.eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.15em;color:var(--accent);margin-bottom:.65rem}
+h1{font-size:clamp(2.3rem,7.4vw,5.6rem);line-height:.96;letter-spacing:-.075em;margin-bottom:1.2rem}
+.hero p:not(.eyebrow){max-width:38rem}
+.hero-actions{display:flex;gap:.15rem 1rem;align-items:center;flex-wrap:wrap;margin-top:1.2rem}
+.button{display:inline-flex;align-items:center;min-height:44px;padding:.65rem 1.1rem;background:#553682;color:#fff;text-decoration:none;border-radius:2rem;font-weight:750}
+.button:hover{background:#43276e}
+.release{margin-top:.65rem;font-size:.87rem}
+.hero-art{display:grid;place-items:center;position:relative;min-height:10rem}
+.halo{position:absolute;background:radial-gradient(circle,#fff9,#fff0 69%);width:min(22rem,95%);aspect-ratio:1;border-radius:50%}
+.moji{position:relative;width:min(24rem,100%);max-height:22rem;overflow:visible}
+section:not(.hero){margin-top:clamp(2.7rem,6vw,5rem)}
+.grid,.community{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:.9rem}
+article,.community a{background:var(--canvas);border-radius:1.25rem;border:1px solid var(--border);padding:1.15rem}
+.tile{margin-bottom:.7rem;font-size:1.15rem}
+.community{margin-top:.8rem}
+.community a{display:grid;color:var(--ink);text-decoration:none;min-height:44px}
+.community a:hover{border-color:var(--accent)}
+.community span{color:var(--muted)}
+#release-notes{white-space:pre-wrap;overflow-wrap:anywhere}
+footer.top{border-top:1px solid var(--border);margin-top:3rem}
+@media(min-width:48em){.hero{grid-template-columns:1.2fr 1fr}}
+@media(max-width:31em){.hero-art{height:13rem}.moji{width:14rem}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f7f0ff;--muted:#e0d3ef;--accent:#dec8ff;--pearl:#111421;--canvas:#1b1e2c;--border:#433553;--hero-a:#342450;--hero-b:#222d49;--tile:#382751}}
+@media(prefers-reduced-motion:no-preference){
+  .body{animation:float 4.8s ease-in-out infinite}
+  .left-wing,.right-wing{transform-origin:118px 171px;animation:wing 2.7s ease-in-out infinite}
+  .right-wing{transform-origin:179px 176px;animation-direction:reverse}
+  .eyes{transform-origin:150px 120px;animation:blink 6.4s infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes wing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(12deg)}}
+  @keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.09)}}
+}

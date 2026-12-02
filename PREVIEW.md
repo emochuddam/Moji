@@ -1,0 +1,13 @@
+# Preview scope
+
+This version covers the Android app, a conservative cleanup workflow, an on-device dashboard, local restore records, a manual update check and GitHub Pages source. Android 11 is the minimum SDK and Android 16 is the target SDK. Actual compatibility with individual Android versions and OEM firmware depends on a handset test.
+
+The reference export contained 479 unique package entries and one Android user-permission diagnostic. Four package IDs met this preview’s scope for the iQOO Neo 10R reference. All other entries remain outside the allowlist. The export had no firmware fingerprint or package dependency graph. A rule checks the manufacturer, platform model, exact system package path and current user state. If firmware moves or updates a package, the rule may exclude it. No real-device changes were performed for this delivery.
+
+The app supports connection discovery and reopening with saved authorization while Android exposes Wireless debugging. Background and reboot recovery, network-change backoff, firmware-triggered scans, authorization reset and background notifications remain pending. The preview uses LibADB Android for same-device pairing and TLS. The library trusts ADB TLS server certificates and this app limits connections to local loopback. There has been no independent security audit.
+
+The Android preview uses a procedural Canvas dragon with blink, pupil tracking, wing and ear pivots, moving limbs, a tail and touch or state reactions. The full expression and motion catalog, speed settings, sounds, haptics and coffee animation remain pending. No source screenshots were supplied. The Android UI follows the written brief.
+
+The preview keeps a local record of app changes and checks restore eligibility against the current user and build fingerprint. Backup import/export, richer installed-package metadata and dependency resolution, selected restore batches, and exact recreation of all package-manager flags remain pending. Restoring a system copy does not recover erased user data. Some device metrics and manufacturer-specific information are unavailable through the standard Android APIs used here. The dashboard shows available values and the data-volume usage.
+
+About & updates can manually check stable release metadata and compares numeric version codes. It opens GitHub for the release. Automatic checks, notification reminders, beta selection, persistent in-app APK downloads, verification against a permanent release signer and installer handoff remain pending. Donations require separate confirmation to publish the recipient address and are absent from this build and site.
