@@ -6,7 +6,6 @@ A native Kotlin and Jetpack Compose Android app for reviewing optional preinstal
 
 <img src="docs/images/moji-dragon.png" alt="Moji the lavender baby dragon" width="200">
 
-[Desktop website screenshot](docs/images/website-desktop.png) · [Mobile website screenshot](docs/images/website-mobile.png)
 
 ## Manufacturer support
 
