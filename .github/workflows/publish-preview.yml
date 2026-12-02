@@ -1,0 +1,22 @@
+name: Publish signed preview APK
+on:
+  push:
+    branches: [preview-0.1.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify checksum and publish prerelease
+        working-directory: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c moji-0.1.0-preview.apk.sha256
+          gh release create 0.1.0 moji-0.1.0-preview.apk moji-0.1.0-preview.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target main --prerelease \
+            --title 'Moji The Debloater 0.1.0 Preview' \
+            --notes 'Signed preview for Android 11 and later. Cleanup rules are limited to the iQOO Neo 10R reference. Wireless debugging and package changes still need physical-device testing. The APK uses a preview signing key.'
