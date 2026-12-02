@@ -1,5 +1,7 @@
 # Moji The Debloater
 
+**[Download the signed Android APK (v0.1.0 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.0/moji-0.1.0-preview.apk)** · [Release and checksum](https://github.com/emochuddam/Moji/releases/tag/0.1.0)
+
 A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging. Preview 0.1.0 is designed for Android 11 and later.
 
 ## Images
@@ -18,7 +20,7 @@ Different firmware, regions and Android users may show different results. Unknow
 
 ## Install and pair
 
-1. Obtain the APK from [GitHub Releases](https://github.com/emochuddam/Moji/releases) when a release is available.
+1. Download the signed APK using the link at the top of this page.
 2. Open the APK on Android and approve installation from your download app when prompted.
 3. Connect to Wi-Fi. Open **Settings → Developer options → Wireless debugging** and enable it.
 4. Choose **Pair device with pairing code**. Using split screen where necessary, open Moji’s ADB setup and enter the displayed pairing port and six-digit code while the Android pairing dialog is active.
