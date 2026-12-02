@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Checks for new preview APKs from preview builds.
+- Shows an update prompt and an Android notification when permitted.
+
 ## 0.1.1
 
 - Added optional UPI donations in Settings and on the project website.

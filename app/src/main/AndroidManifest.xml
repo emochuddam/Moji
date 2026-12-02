@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application android:label="Moji The Debloater" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:icon="@drawable/dragon_icon">
         <activity android:name=".MainActivity" android:exported="true">

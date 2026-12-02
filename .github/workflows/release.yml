@@ -22,7 +22,7 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
-      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+      - run: ./gradlew --no-daemon -PmojiPreviewUpdates="$(if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then echo true; else echo false; fi)" testDebugUnitTest lintDebug assembleRelease
       - name: Sign, verify and publish release
         shell: bash
         env:
