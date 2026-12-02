@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Added optional UPI donations in Settings and on the project website.
+- Added the Moji illustrated GitHub banner.
+
 ## 0.1.0
 
 - Native Android preview with Apps, Device, Restore and Settings tabs.

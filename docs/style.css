@@ -54,3 +54,8 @@ footer.top{border-top:1px solid var(--border);margin-top:3rem}
   @keyframes wing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(12deg)}}
   @keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.09)}}
 }
+
+#donate article{display:grid;gap:.65rem;justify-items:start}
+#donate input,#donate button{min-height:44px;padding:.45rem .65rem;font:inherit;color:var(--ink);background:var(--canvas);border:1px solid var(--accent);border-radius:.6rem}
+#donate input{width:min(100%,14rem)}
+#donate [hidden]{display:none}

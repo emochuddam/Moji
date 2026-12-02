@@ -7,6 +7,7 @@
 <title>Moji The Debloater | Android cleanup</title>
 <link rel="stylesheet" href="style.css">
 <script src="release.js" defer></script>
+<script src="donate.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -93,7 +94,7 @@
   <section id="updates">
     <h2>Update history</h2>
     <article>
-      <h3 id="release-title">Preview 0.1.0</h3>
+      <h3 id="release-title">Preview 0.1.1</h3>
       <p id="release-notes">Kotlin app with four tabs, Wireless debugging, and a local package restore history.</p>
       <a class="textlink" href="https://github.com/emochuddam/Moji/releases">All GitHub releases</a>
     </article>
@@ -107,6 +108,20 @@
       <a href="https://github.com/emochuddam/Moji/issues/new?template=suggestion.yml"><strong>Suggestions</strong><span>Suggest new features</span></a>
       <a href="https://github.com/emochuddam/Moji/issues/new?template=bug.yml"><strong>Report a bug</strong><span>Help improve the app</span></a>
     </div>
+  </section>
+  <section id="donate" hidden>
+    <h2>Loved Moji? Donate to support more development.</h2>
+    <article>
+      <label for="donation-amount">Amount in INR</label>
+      <input id="donation-amount" list="donation-amounts" inputmode="decimal" value="50" maxlength="12">
+      <datalist id="donation-amounts"><option value="20"><option value="50"><option value="100"><option value="200"><option value="500"></datalist>
+      <p>Recipient <code id="donation-recipient"></code></p>
+      <p id="donation-summary" aria-live="polite"></p>
+      <p>Your UPI app may show the registered recipient name. Review the details before approving.</p>
+      <a class="button" id="donation-pay" href="upi://pay" hidden>Open UPI app</a>
+      <button type="button" id="donation-copy">Copy UPI ID</button>
+      <p id="donation-status" role="status">If this device can’t open a UPI app, copy the ID and enter it in your payment app.</p>
+    </article>
   </section>
 </main>
 <footer class="shell top">

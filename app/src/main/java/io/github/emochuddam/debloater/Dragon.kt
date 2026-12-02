@@ -5,12 +5,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -20,7 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlin.math.sin
 
 @Composable
-internal fun Dragon(modifier: Modifier, motion: Boolean, busy: String, connected: Boolean, selected: Int) {
+internal fun Dragon(modifier: Modifier, motion: Boolean, busy: String, connected: Boolean, selected: Int, coffee: Boolean = false) {
     var time by remember { mutableFloatStateOf(0f) }
     var touched by remember { mutableFloatStateOf(-10f) }
     var glance by remember { mutableFloatStateOf(0f) }
@@ -30,7 +32,7 @@ internal fun Dragon(modifier: Modifier, motion: Boolean, busy: String, connected
         val start = withFrameNanos { it }
         while (true) withFrameNanos { time = (it - start) / 1_000_000_000f }
     }
-    Canvas(modifier.semantics { contentDescription = "Lavender baby dragon" }.pointerInput(Unit) {
+    Canvas(modifier.semantics { contentDescription = if (coffee) "Lavender dragon with a cup of coffee" else "Lavender baby dragon" }.pointerInput(Unit) {
         detectTapGestures { point ->
             glance = (point.x / size.width - 0.5f) * 8f
             touched = time
@@ -122,6 +124,19 @@ internal fun Dragon(modifier: Modifier, motion: Boolean, busy: String, connected
                     oval(pink, 73f, 76f + mouthHeight * .35f, 7f, mouthHeight * .38f)
                     oval(Color.White, 71f, 74f, 3f, 3f)
                     oval(Color.White, 78f, 74f, 3f, 3f)
+                }
+                if (coffee) {
+                    drawCircle(cream, 8f, Offset(94f, 111f), style = Stroke(3f))
+                    drawRoundRect(cream, Offset(63f, 101f), Size(28f, 24f), CornerRadius(6f))
+                    oval(Color(0xFF81503D), 65f, 100f, 24f, 7f)
+                    for (index in 0..1) {
+                        val x = 73f + index * 8f
+                        val sway = sin(phase + index) * 2f
+                        drawPath(Path().apply {
+                            moveTo(x, 98f)
+                            quadraticTo(x + 5f + sway, 94f, x + sway, 89f)
+                        }, Color(0xFFFAE7D7), style = Stroke(2f, cap = StrokeCap.Round))
+                    }
                 }
             }
         }

@@ -303,6 +303,7 @@ private fun Restore(model: DebloaterModel) {
 @Composable
 private fun Preferences(model: DebloaterModel) {
     var about by rememberSaveable { mutableStateOf(false) }
+    var donation by rememberSaveable { mutableStateOf(false) }
     var connect by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -369,6 +370,13 @@ private fun Preferences(model: DebloaterModel) {
                     Toggle("Mascot motion", model.motion, model::motion)
                 }
             }
+            if (BuildConfig.DONATIONS_ENABLED) item {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(20.dp)) {
+                    TextButton(onClick = { donation = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Loved Moji? Donate to support more development.")
+                    }
+                }
+            }
             item {
                 Panel {
                     Text("Privacy", fontWeight = FontWeight.Bold)
@@ -379,6 +387,7 @@ private fun Preferences(model: DebloaterModel) {
         }
     }
     if (connect) Connection(model) { connect = false }
+    if (BuildConfig.DONATIONS_ENABLED && donation) DonationDialog(model.motion) { donation = false }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
