@@ -1,6 +1,6 @@
 # Moji The Debloater
 
-**[Download the signed Android APK (v0.1.0 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.0/moji-0.1.0-preview.apk)** · [Release and checksum](https://github.com/emochuddam/Moji/releases/tag/0.1.0)
+**[Download the signed Android APK (v0.1.0 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.0/moji-0.1.0-preview.apk)** · [Release notes](https://github.com/emochuddam/Moji/releases/tag/0.1.0) · [SHA-256 checksum](https://github.com/emochuddam/Moji/releases/download/0.1.0/moji-0.1.0-preview.apk.sha256)
 
 A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging. Preview 0.1.0 is designed for Android 11 and later.
 
