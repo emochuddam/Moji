@@ -35,7 +35,7 @@ internal fun DonationDialog(motion: Boolean, close: () -> Unit) {
     val amount = donationAmount(input)
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Buy me a coffee") },
+        title = { Text("Donate via UPI") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

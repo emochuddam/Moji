@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Moved the UPI donation card to the top of Settings and added a clearly labeled payment button.
+
 ## 0.1.2
 
 - Checks for new preview APKs from preview builds.

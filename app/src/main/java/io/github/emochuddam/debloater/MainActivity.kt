@@ -368,6 +368,14 @@ private fun Preferences(model: DebloaterModel) {
             }
         } else {
             item { Title("Settings", "Appearance, connection and privacy") }
+            if (BuildConfig.DONATIONS_ENABLED) item {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Loved Moji? Donate to support more development.", fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = { donation = true }) { Text("Donate via UPI") }
+                    }
+                }
+            }
             item {
                 Panel {
                     Text("Appearance", fontWeight = FontWeight.Bold)
@@ -391,13 +399,6 @@ private fun Preferences(model: DebloaterModel) {
                 Panel {
                     Text("Dragon", fontWeight = FontWeight.Bold)
                     Toggle("Mascot motion", model.motion, model::motion)
-                }
-            }
-            if (BuildConfig.DONATIONS_ENABLED) item {
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(20.dp)) {
-                    TextButton(onClick = { donation = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Loved Moji? Donate to support more development.")
-                    }
                 }
             }
             item {
