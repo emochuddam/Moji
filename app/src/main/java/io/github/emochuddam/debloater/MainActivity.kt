@@ -370,9 +370,18 @@ private fun Preferences(model: DebloaterModel) {
             item { Title("Settings", "Appearance, connection and privacy") }
             if (BuildConfig.DONATIONS_ENABLED) item {
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text("Loved Moji? Donate to support more development.", fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { donation = true }) { Text("Donate via UPI") }
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text("Loved Moji?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Donate to support more development.", style = MaterialTheme.typography.bodyLarge)
+                        Button(
+                            onClick = { donation = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                        ) {
+                            Text("Donate via UPI", style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
