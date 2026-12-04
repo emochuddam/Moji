@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Adds a read-only list under Low for classified packages uninstalled for the current Android user. Each entry shows its original risk.
+
 ## 0.1.4
 
 - Adds eight optional Vivo cleanup candidates under Medium for the iQOO Neo 10R reference. Disable is reversible through Restore.

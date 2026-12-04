@@ -142,7 +142,8 @@ internal fun Caption(text: String) = Text(text, style = MaterialTheme.typography
 private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var connect by rememberSaveable { mutableStateOf(false) }
-    val rows = model.candidates.filter { if (filter == 0) !it.rule.medium else filter == 1 && it.rule.medium }
+    val rows = model.candidates.filter { it.installed && (filter == 0 && !it.rule.medium || filter == 1 && it.rule.medium) }
+    val removed = if (filter == 0) model.candidates.filterNot { it.installed } else emptyList()
     val ready = model.busy.isEmpty()
     Column {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -187,7 +188,7 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                     Text("Recommended packages", fontWeight = FontWeight.SemiBold)
                     if (rows.any { it.enabled && it.installed }) TextButton(onClick = { model.selectVisible(rows) }, enabled = ready) { Text("Select all") }
                 }
-                if (rows.isEmpty()) Caption(if (model.user == null) "Connect Wireless debugging to scan." else "No candidates in this risk group.")
+                if (rows.isEmpty()) Caption(if (model.user == null) "Connect Wireless debugging to scan." else "No installed candidates in this risk group.")
             }
             items(rows, key = { it.rule.id }) { row ->
                 var expanded by rememberSaveable { mutableStateOf(false) }
@@ -198,7 +199,7 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                         }
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                             Text(row.rule.label, fontWeight = FontWeight.SemiBold)
-                            Caption(if (!row.installed) "Removed for this user" else if (!row.enabled) "Disabled" else "Optional system package")
+                            Caption(if (!row.enabled) "Disabled" else "Optional system package")
                         }
                         Checkbox(row.rule.id in model.selected, { model.select(row.rule.id) }, enabled = ready && row.enabled && row.installed)
                     }
@@ -208,6 +209,19 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                             Text(row.rule.impact, style = MaterialTheme.typography.bodyMedium)
                             Caption("Risk: ${if (row.rule.medium) "Medium" else "Low"} · Recommended: disable first")
                         }
+                    }
+                }
+            }
+            if (removed.isNotEmpty()) {
+                item {
+                    Text("Uninstalled for this user", style = MaterialTheme.typography.titleMedium)
+                    Caption("Reference only · ${removed.size} classified packages")
+                }
+                items(removed, key = { it.rule.id }) { row ->
+                    Panel {
+                        Text(row.rule.label, fontWeight = FontWeight.SemiBold)
+                        Caption(row.rule.id)
+                        Caption("Original risk: ${if (row.rule.medium) "Medium" else "Low"}")
                     }
                 }
             }
