@@ -10,8 +10,8 @@ android {
         applicationId = namespace
         minSdk = 30
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
         buildConfigField("boolean", "PREVIEW_UPDATES", providers.gradleProperty("mojiPreviewUpdates").map { it.toBooleanStrict().toString() }.orElse("true").get())
         buildConfigField("boolean", "DONATIONS_ENABLED", providers.gradleProperty("mojiDonations").map { it.toBooleanStrict().toString() }.orElse("true").get())
     }
@@ -24,6 +24,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3:1.3.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
     implementation("org.conscrypt:conscrypt-android:2.5.3")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.81")

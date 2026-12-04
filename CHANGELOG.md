@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Checks for updates automatically and opens Moji when an update notification is tapped.
+- Downloads and verifies APKs in Moji before opening Android’s installer.
+
 ## 0.1.5
 
 - Adds a read-only list under Low for classified packages uninstalled for the current Android user. Each entry shows its original risk.

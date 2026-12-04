@@ -1,0 +1,95 @@
+package io.github.emochuddam.debloater
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+
+@Composable
+internal fun UpdateUi(model: DebloaterModel) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences(UPDATES_PREFS, 0) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) model.updateStatus.update?.let { showUpdateNotification(context, it) }
+    }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("permission_requested", false)) {
+            prefs.edit().putBoolean("permission_requested", true).apply()
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    var installMessage by remember { mutableStateOf("") }
+    fun openInstaller() {
+        val ready = model.downloadState as? UpdateDownload.Ready ?: return
+        runCatching {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", ready.file)
+            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }.onFailure { installMessage = "Android could not open the installer." }
+    }
+    val installPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (context.packageManager.canRequestPackageInstalls()) openInstaller()
+        else installMessage = "Android needs permission to install updates from Moji."
+    }
+
+    if (!model.updateSheet) return
+    val update = model.updateStatus.update
+    val state = model.downloadState
+    AlertDialog(
+        onDismissRequest = { model.updateSheet = false },
+        title = { Text(update?.let { "Moji ${it.version} update" } ?: "App updates") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when (state) {
+                    UpdateDownload.Idle -> Text(if (update != null) "An update is available." else
+                        if (model.checkingRelease || model.updateStatus.message.isBlank()) "Checking for updates…"
+                        else model.updateStatus.message)
+                    is UpdateDownload.Downloading -> {
+                        val fraction = (state.copied.toDouble() / state.total).toFloat().coerceIn(0f, 1f)
+                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                        Text(if (state.copied == state.total) "Verifying APK…" else "Downloading… ${(fraction * 100).toInt()}%")
+                    }
+                    is UpdateDownload.Ready -> Text("Download verified. Confirm the update in Android’s installer.")
+                    is UpdateDownload.Failed -> Text(state.message)
+                }
+                if (installMessage.isNotBlank()) Text(installMessage)
+            }
+        },
+        confirmButton = {
+            when (state) {
+                is UpdateDownload.Downloading -> TextButton(onClick = model::cancelUpdateDownload) { Text("Cancel download") }
+                is UpdateDownload.Ready -> TextButton(onClick = {
+                    installMessage = ""
+                    if (context.packageManager.canRequestPackageInstalls()) openInstaller()
+                    else runCatching {
+                        installPermission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${context.packageName}")))
+                    }.onFailure { installMessage = "Android could not open the install permission screen." }
+                }) { Text("Install update") }
+                else -> if (update != null) TextButton(onClick = model::startUpdateDownload) {
+                    Text(if (state is UpdateDownload.Failed) "Retry download" else "Download update")
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = { model.updateSheet = false }) { Text("Close") } }
+    )
+}

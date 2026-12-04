@@ -1,16 +1,15 @@
 package io.github.emochuddam.debloater
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -46,6 +46,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { Debloater(model) }
+        scheduleUpdateChecks(this)
+        if (intent.action == OPEN_UPDATE) model.updateSheet = true
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    model.checkRelease()
+                    delay(60_000)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_UPDATE) {
+            model.updateSheet = true
+            lifecycleScope.launch { model.checkRelease() }
+        }
     }
 
     override fun onResume() {
@@ -99,6 +117,7 @@ private fun Debloater(model: DebloaterModel) {
                 }
             }
         }
+        UpdateUi(model)
         if (review > 0) {
             val rows = model.candidates.filter { it.rule.id in model.selected }
             if (rows.isEmpty()) {
@@ -325,25 +344,6 @@ private fun Preferences(model: DebloaterModel) {
     var connect by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var updateDialog by rememberSaveable { mutableStateOf(false) }
-    var permissionRequested by rememberSaveable { mutableStateOf(false) }
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) model.updateStatus.update?.let { showUpdateNotification(context, it) }
-    }
-    fun checkForUpdates() {
-        scope.launch {
-            model.checkRelease()
-            val update = model.updateStatus.update ?: return@launch
-            updateDialog = true
-            if (Build.VERSION.SDK_INT >= 33 &&
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                if (!permissionRequested) {
-                    permissionRequested = true
-                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            } else showUpdateNotification(context, update)
-        }
-    }
     fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (about) {
@@ -353,13 +353,16 @@ private fun Preferences(model: DebloaterModel) {
             }
             item {
                 Panel {
-                    Text("GitHub Releases", fontWeight = FontWeight.Bold)
+                    Text("App updates", fontWeight = FontWeight.Bold)
                     if (model.updateStatus.message.isNotBlank()) Caption(model.updateStatus.message)
-                    TextButton(onClick = { checkForUpdates() }, enabled = !model.checkingRelease) {
+                    TextButton(onClick = { scope.launch { model.checkRelease() } }, enabled = !model.checkingRelease) {
                         Text(if (model.checkingRelease) "Checking…" else "Check for updates")
                     }
-                    TextButton(onClick = { open(model.updateStatus.update?.url ?: "$REPO/releases") }) {
-                        Text(if (model.updateStatus.update != null) "Open update on GitHub" else "Version history")
+                    if (model.updateStatus.update != null) {
+                        Button(onClick = {
+                            model.updateSheet = true
+                            model.startUpdateDownload()
+                        }) { Text("Download update") }
                     }
                 }
             }
@@ -432,13 +435,6 @@ private fun Preferences(model: DebloaterModel) {
                 }
             }
         }
-    }
-    if (updateDialog) model.updateStatus.update?.let { update ->
-        AlertDialog(onDismissRequest = { updateDialog = false },
-            title = { Text("Update available") },
-            text = { Text("Moji ${update.version} is available to download on GitHub.") },
-            confirmButton = { TextButton(onClick = { updateDialog = false; open(update.url) }) { Text("Open on GitHub") } },
-            dismissButton = { TextButton(onClick = { updateDialog = false }) { Text("Later") } })
     }
     if (connect) Connection(model) { connect = false }
     if (BuildConfig.DONATIONS_ENABLED && donation) DonationDialog(model.motion) { donation = false }

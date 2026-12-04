@@ -9,7 +9,10 @@ internal const val REPOSITORY = "emochuddam/Moji"
 internal const val REPO = "https://github.com/$REPOSITORY"
 
 internal data class ReleaseStatus(val message: String, val update: ReleaseUpdate? = null)
-internal data class ReleaseUpdate(val version: String, val url: String)
+internal data class ReleaseUpdate(
+    val version: String, val versionCode: Int, val apkUrl: String, val size: Long,
+    val sha256: String, val signerSha256: String
+)
 
 private const val API = "https://api.github.com/repos/$REPOSITORY"
 internal fun releaseTagMatches(tag: String, version: String, preview: Boolean): Boolean =
@@ -73,12 +76,15 @@ internal class ReleaseCheck {
             require(info.getString("signerSha256").matches(Regex("[a-fA-F0-9]{64}")))
             val apkName = if (previewChannel && !tag.startsWith("v")) "moji-$version-preview.apk" else "moji-$version.apk"
             require(info.getString("asset") == apkName)
-            require(entries.any {
+            val apk = entries.first {
                 it.optString("name") == apkName &&
                     it.optString("browser_download_url") == "$REPO/releases/download/$tag/$apkName" && it.optLong("size") > 0
-            })
+            }
             if (code > BuildConfig.VERSION_CODE) {
-                ReleaseStatus("Moji $version ($channel) is available.", ReleaseUpdate(version, "$REPO/releases/tag/$tag"))
+                ReleaseStatus("Moji $version ($channel) is available.", ReleaseUpdate(
+                    version, code, "$REPO/releases/download/$tag/$apkName", apk.getLong("size"),
+                    info.getString("sha256"), info.getString("signerSha256")
+                ))
             } else ReleaseStatus("You’re up to date on the $channel channel.")
         }.getOrElse { ReleaseStatus("GitHub release details could not be verified.") }
     }

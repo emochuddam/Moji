@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
@@ -51,11 +52,45 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
     internal var checkingRelease by mutableStateOf(false)
         private set
 
+    internal var updateSheet by mutableStateOf(false)
+    internal var downloadState by mutableStateOf<UpdateDownload>(UpdateDownload.Idle)
+        private set
+    private var downloadJob: Job? = null
+
+    internal fun startUpdateDownload() {
+        val update = updateStatus.update ?: return
+        if (downloadJob?.isActive == true || downloadState is UpdateDownload.Ready) return
+        downloadState = UpdateDownload.Downloading(0, update.size)
+        downloadJob = viewModelScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    downloadUpdate(app, update) { copied ->
+                        downloadState = UpdateDownload.Downloading(copied, update.size)
+                    }
+                }
+                downloadState = UpdateDownload.Ready(file)
+            } catch (cancelled: CancellationException) {
+                downloadState = UpdateDownload.Idle
+                throw cancelled
+            } catch (_: Exception) {
+                downloadState = UpdateDownload.Failed("Couldn’t download or verify the update. Try again.")
+            }
+        }
+    }
+
+    internal fun cancelUpdateDownload() {
+        downloadJob?.cancel()
+    }
+
     internal suspend fun checkRelease() {
-        if (checkingRelease) return
+        if (checkingRelease || downloadState is UpdateDownload.Downloading || downloadState is UpdateDownload.Ready) return
         checkingRelease = true
         try {
-            updateStatus = withContext(Dispatchers.IO) { releaseCheck.check() }
+            val status = withContext(Dispatchers.IO) { releaseCheck.check() }
+            val previous = updateStatus.update
+            // Preserve a verified offer if a temporary network failure follows it.
+            if (status.update != null || previous == null) updateStatus = status
+            status.update?.let { showUpdateNotification(app, it) }
         } finally {
             checkingRelease = false
         }
