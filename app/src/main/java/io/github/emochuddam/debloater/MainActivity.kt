@@ -1,6 +1,8 @@
 package io.github.emochuddam.debloater
 
 import android.content.Intent
+import android.content.pm.PackageManager
+import rikka.shizuku.Shizuku
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -160,6 +162,9 @@ internal fun Caption(text: String) = Text(text, style = MaterialTheme.typography
 @Composable
 private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(model.rootConnected) {
+        if (!model.rootConnected && filter == 2) filter = 0
+    }
     var connect by rememberSaveable { mutableStateOf(false) }
     var allApps by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -175,7 +180,11 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Title("Moji The Debloater", "Less clutter. More space.") }
-                    AssistChip(onClick = { connect = true }, label = { Text(if (model.user == null) "ADB setup" else "ADB connected") })
+                    if (model.user == null) {
+                        AssistChip(onClick = { connect = true }, label = { Text("Connection setup") })
+                    } else {
+                        Caption(if (model.rootConnected) "Root connected" else "Connected")
+                    }
                 }
             }
             item {
@@ -230,9 +239,11 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                     Caption("${model.candidates.size} classified candidates")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Low", "Medium", "High").forEachIndexed { index, label ->
-                            FilterChip(filter == index, { filter = index; model.clear() }, { Text(label) })
+                            FilterChip(filter == index, { filter = index; model.clear() }, { Text(label) },
+                                enabled = index != 2 || model.rootConnected)
                         }
                     }
+                    if (!model.rootConnected) Caption("High requires a root connection.")
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -286,7 +297,55 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
             }
         }
     }
-    if (connect) Connection(model) { connect = false }
+    if (connect) ConnectionChooser(model) { connect = false }
+}
+
+@Composable
+private fun ConnectionChooser(model: DebloaterModel, close: () -> Unit) {
+    var wireless by rememberSaveable { mutableStateOf(false) }
+    var notice by rememberSaveable { mutableStateOf("") }
+    if (wireless) {
+        Connection(model, close)
+        return
+    }
+    val request = 140
+    DisposableEffect(model) {
+        val listener = Shizuku.OnRequestPermissionResultListener { code, result ->
+            if (code == request) {
+                if (result == PackageManager.PERMISSION_GRANTED) model.connectShizuku()
+                else notice = "Shizuku permission was denied."
+            }
+        }
+        Shizuku.addRequestPermissionResultListener(listener)
+        onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
+    }
+    LaunchedEffect(model.user, model.connectionMethod) {
+        if (model.user != null && model.connectionMethod == "Shizuku") close()
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Choose connection method") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { wireless = true }, modifier = Modifier.fillMaxWidth(), enabled = model.busy.isEmpty()) {
+                    Text("Wireless debugging")
+                }
+                Button(onClick = {
+                    notice = ""
+                    runCatching {
+                        check(Shizuku.pingBinder() && Shizuku.getVersion() >= 13)
+                        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) model.connectShizuku()
+                        else Shizuku.requestPermission(request)
+                    }.onFailure { notice = "Start Shizuku v13 or newer, then try again." }
+                }, modifier = Modifier.fillMaxWidth(), enabled = model.busy.isEmpty()) { Text("Shizuku") }
+                Caption("High requires Shizuku started in root mode.")
+                if (notice.isNotBlank()) Text(notice)
+                else if (model.busy.isNotBlank()) Text(model.busy)
+                else if (model.message.contains("Shizuku")) Text(model.message)
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text("Close") } }
+    )
 }
 
 @Composable
@@ -443,14 +502,14 @@ private fun Preferences(model: DebloaterModel) {
             }
             item {
                 Panel {
-                    Text("Wireless debugging", fontWeight = FontWeight.Bold)
-                    Caption(if (model.user == null) "Disconnected" else "Connected · Android user ${model.user}")
+                    Text("Connection", fontWeight = FontWeight.Bold)
+                    Caption(if (model.user == null) "Disconnected" else
+                        "${model.connectionMethod} · ${if (model.rootConnected) "Root" else "Shell"} · Android user ${model.user}")
                     Toggle("Reconnect when opened", model.reconnect, model::reconnect)
                     Row {
                         TextButton(onClick = { if (model.user == null) connect = true else model.disconnect() }, enabled = model.busy.isEmpty()) {
                             Text(if (model.user == null) "Connect" else "Disconnect")
                         }
-                        if (model.paired && model.user == null) TextButton(onClick = { model.connect(null) }, enabled = model.busy.isEmpty()) { Text("Discover port") }
                     }
                 }
             }
@@ -469,7 +528,7 @@ private fun Preferences(model: DebloaterModel) {
             }
         }
     }
-    if (connect) Connection(model) { connect = false }
+    if (connect) ConnectionChooser(model) { connect = false }
     if (BuildConfig.DONATIONS_ENABLED && donation) DonationDialog(model.motion) { donation = false }
 }
 

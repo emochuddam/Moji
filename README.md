@@ -2,9 +2,9 @@
 
 ![Moji The Debloater — Less clutter. More space.](docs/images/moji-banner.png)
 
-**[Download the signed Android APK (v0.1.7 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.7/moji-0.1.7-preview.apk)** · [Release notes](https://github.com/emochuddam/Moji/releases/tag/0.1.7) · [SHA-256 checksum](https://github.com/emochuddam/Moji/releases/download/0.1.7/moji-0.1.7-preview.apk.sha256)
+**[Download the signed Android APK (v0.1.8 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.8/moji-0.1.8-preview.apk)** · [Release notes](https://github.com/emochuddam/Moji/releases/tag/0.1.8) · [SHA-256 checksum](https://github.com/emochuddam/Moji/releases/download/0.1.8/moji-0.1.8-preview.apk.sha256)
 
-A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging. Preview 0.1.7 is designed for Android 11 and later.
+A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging or Shizuku. Preview 0.1.8 is designed for Android 11 and later.
 
 ## Images
 
@@ -17,12 +17,12 @@ Loved Moji? Donate to support more development. Open **Settings → Donate via U
 
 ## Manufacturer support
 
-| Company or brand | Cleanup coverage in 0.1.7 |
+| Company or brand | Cleanup coverage in 0.1.8 |
 | --- | --- |
 | iQOO and vivo | Twelve allowlisted package rules based on the iQOO Neo 10R (I2221) reference. Each rule requires the exact package ID and system APK path. On-device compatibility is unverified. |
 | Samsung, Xiaomi, Redmi, POCO, OnePlus, OPPO, realme, Google Pixel, Nothing, Motorola, Honor, Huawei | Device dashboard available on compatible Android builds. Cleanup rules and Wireless debugging compatibility are unverified. |
 
-Different firmware, regions and Android users may show different results. The Apps tab offers a searchable, read-only inventory of packages Android reports for the connected user. Where an Android device does not expose Wireless debugging, only the unprivileged screens are usable.
+Different firmware, regions and Android users may show different results. The Apps tab offers a searchable, read-only inventory of packages Android reports for the connected user. Shizuku v13 or later can also handle scanning and package changes. Start Shizuku separately, tap **Apps → Connect → Shizuku**, and grant Moji access. The High tab requires Shizuku running as root.
 
 ## Install and pair
 

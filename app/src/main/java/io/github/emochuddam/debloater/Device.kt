@@ -54,7 +54,7 @@ internal fun Device(model: DebloaterModel, appearance: () -> Unit) {
         "Manufacturer" to Build.MANUFACTURER, "Model" to Build.MODEL, "Device" to Build.DEVICE,
         "Build" to Build.DISPLAY, "Security patch" to Build.VERSION.SECURITY_PATCH,
         "Kernel" to (System.getProperty("os.version") ?: "Unavailable"), "Architecture" to Build.SUPPORTED_ABIS.joinToString(),
-        "SDK" to Build.VERSION.SDK_INT.toString(), "Active ADB user" to (model.user?.toString() ?: "Disconnected"),
+        "SDK" to Build.VERSION.SDK_INT.toString(), "Active Android user" to (model.user?.toString() ?: "Disconnected"),
         "Last scan" to (model.lastScan?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "No scan this session")
     )
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -78,7 +78,7 @@ internal fun Device(model: DebloaterModel, appearance: () -> Unit) {
                         Column {
                             Caption(Build.MANUFACTURER)
                             Text(Build.MODEL, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Caption(if (model.user != null) "ADB connected" else "ADB disconnected")
+                            Caption(if (model.user != null) "${model.connectionMethod} connected" else "Disconnected")
                         }
                     }
                     HorizontalDivider()

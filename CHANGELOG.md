@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+
+- Adds a choice between Wireless debugging and Shizuku v13 or later.
+- Enables High only after verifying a Shizuku root connection.
+
 ## 0.1.7
 
 - Adds a searchable, read-only All apps view for packages Android reports for the connected user.

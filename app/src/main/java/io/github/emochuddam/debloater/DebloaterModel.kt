@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import android.content.pm.PackageManager
+import rikka.shizuku.Shizuku
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -26,6 +28,42 @@ data class History(val id: String, val user: Int, val firmware: String, val acti
 class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("debloater", 0)
     private val adb by lazy { LocalAdb(app) }
+    private val shizuku by lazy {
+        ShizukuPackages(app) {
+            viewModelScope.launch {
+                if (connectionMethod == "Shizuku") {
+                    clearConnection()
+                    message = "Shizuku disconnected."
+                }
+            }
+        }
+    }
+    internal var connectionMethod by mutableStateOf<String?>(null)
+        private set
+    internal var rootConnected by mutableStateOf(false)
+        private set
+
+    private fun clearConnection() {
+        user = null
+        connectionMethod = null
+        rootConnected = false
+        candidates = emptyList()
+        inventory = emptyList()
+        selected = emptySet()
+    }
+
+    private fun shell(command: String) = when (connectionMethod) {
+        "Shizuku" -> shizuku.execute(command)
+        "Wireless debugging" -> adb.shell(command)
+        else -> error("Wireless debugging or Shizuku is disconnected.")
+    }
+
+    private suspend fun closeTransport() {
+        when (connectionMethod) {
+            "Shizuku" -> shizuku.disconnect()
+            "Wireless debugging" -> io { adb.disconnect() }
+        }
+    }
     var theme by mutableStateOf(prefs.getString("theme", "Light") ?: "Light")
         private set
     var motion by mutableStateOf(prefs.getBoolean("motion", true))
@@ -118,13 +156,10 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                user = null
-                candidates = emptyList()
-                inventory = emptyList()
-                selected = emptySet()
-                message = error.message?.takeIf { it.startsWith("Pair") || it.startsWith("Android") || it.startsWith("Wireless") }
+                runCatching { closeTransport() }
+                clearConnection()
+                message = error.message?.takeIf { it.startsWith("Pair") || it.startsWith("Android") || it.startsWith("Wireless") || it.contains("Shizuku") }
                     ?: "Wireless debugging could not complete the request. Check Android Settings and reconnect."
-                runCatching { io { adb.disconnect() } }
             } finally {
                 busy = ""
             }
@@ -136,7 +171,12 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
             ?: error("Wireless debugging timed out. Reconnect and check package state.")
 
     fun start() {
-        if (paired && reconnect && busy.isEmpty() && user == null) connect(null)
+        if (!reconnect || busy.isNotEmpty() || user != null) return
+        if (prefs.getString("connection_method", null) == "Shizuku") {
+            if (Shizuku.pingBinder() && runCatching {
+                    Shizuku.getVersion() >= 13 && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+                }.getOrDefault(false)) connectShizuku()
+        } else if (paired) connect(null)
     }
 
     fun pair(port: Int, code: String) = task("Pairing") {
@@ -145,47 +185,57 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         message = "Paired. Connect using the port shown on the main Wireless debugging screen."
         val discovered = discoverLocalPort(app)
         if (discovered != null) {
-            io { adb.connect(discovered) }
+            connectWireless(discovered)
             scanNow()
         }
     }
 
     fun connect(manualPort: Int?) = task("Connecting") {
-        user = null
-        candidates = emptyList()
-        inventory = emptyList()
-        selected = emptySet()
+        closeTransport()
+        clearConnection()
         check(paired) { "Pair Debloater in Android’s Wireless debugging settings first." }
         val port = manualPort ?: discoverLocalPort(app) ?: io { adb.port }
         check(port in 1024..65535) { "Wireless debugging port unavailable. Enter the connection port shown in Settings." }
-        io { adb.connect(port) }
+        connectWireless(port)
         scanNow()
     }
 
+    private suspend fun connectWireless(port: Int) {
+        connectionMethod = "Wireless debugging"
+        io { adb.connect(port) }
+        prefs.edit().putString("connection_method", "Wireless debugging").apply()
+    }
+
+    internal fun connectShizuku() = task("Connecting to Shizuku") {
+        closeTransport()
+        clearConnection()
+        connectionMethod = "Shizuku"
+        rootConnected = shizuku.connect() == 0
+        scanNow()
+        prefs.edit().putString("connection_method", "Shizuku").apply()
+    }
+
     fun disconnect() = task("Disconnecting") {
-        io { adb.disconnect() }
-        user = null
-        candidates = emptyList()
-        inventory = emptyList()
-        selected = emptySet()
+        closeTransport()
+        clearConnection()
         message = "Disconnected."
     }
 
     fun scan() = task("Scanning") { scanNow() }
 
-    private suspend fun activeUser(): Int = io { adb.shell("am get-current-user") }.trim().toIntOrNull()
+    private suspend fun activeUser(): Int = io { shell("am get-current-user") }.trim().toIntOrNull()
         ?.takeIf { it >= 0 } ?: error("Android could not identify the active user.")
 
     private suspend fun scanRows(current: Int): List<Candidate> =
         scanPackages(current, includeInventory = false).candidates
 
     private suspend fun scanPackages(current: Int, includeInventory: Boolean): PackageScan = io {
-        val paths = Safety.paths(adb.shell("pm list packages -f -u --user $current"))
-        val system = Safety.ids(adb.shell("pm list packages -s -u --user $current"))
-        val thirdParty = Safety.ids(adb.shell("pm list packages -3 -u --user $current"))
-        val installed = Safety.ids(adb.shell("pm list packages --user $current"))
-        val enabled = Safety.ids(adb.shell("pm list packages -e --user $current"))
-        val disabled = Safety.ids(adb.shell("pm list packages -d --user $current"))
+        val paths = Safety.paths(shell("pm list packages -f -u --user $current"))
+        val system = Safety.ids(shell("pm list packages -s -u --user $current"))
+        val thirdParty = Safety.ids(shell("pm list packages -3 -u --user $current"))
+        val installed = Safety.ids(shell("pm list packages --user $current"))
+        val enabled = Safety.ids(shell("pm list packages -e --user $current"))
+        val disabled = Safety.ids(shell("pm list packages -d --user $current"))
         val candidates = paths.mapNotNull { (id, path) ->
             if (id in installed && ((id in enabled) == (id in disabled))) return@mapNotNull null
             Safety.candidate(id, path, id in system && id !in thirdParty, Build.MANUFACTURER, Build.MODEL)?.let {
@@ -253,7 +303,7 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
             val record = History(id, current, Build.FINGERPRINT, action, System.currentTimeMillis(), "Pending verification")
             saveHistory(history + record)
             val ok = try {
-                io { adb.shell(command) }
+                io { shell(command) }
                 check(activeUser() == current)
                 val result = scanRows(current).firstOrNull { it.rule.id == id }
                 when (action) {
@@ -275,9 +325,8 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            user = null
-            candidates = emptyList()
-            inventory = emptyList()
+            runCatching { closeTransport() }
+            clearConnection()
         }
         message = "$verified verified · $unresolved skipped or unverified."
     }
