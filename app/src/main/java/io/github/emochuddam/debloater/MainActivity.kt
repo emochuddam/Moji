@@ -115,12 +115,17 @@ private fun Debloater(model: DebloaterModel) {
                     }
                 }
                 if (model.message.isNotBlank()) {
-                    Text(model.message, Modifier.fillMaxWidth().background(scheme.surfaceVariant).padding(12.dp),
-                        style = MaterialTheme.typography.bodySmall)
+                    Column(Modifier.fillMaxWidth().background(scheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(model.message, style = MaterialTheme.typography.bodySmall)
+                        if (model.diagnosticError) TextButton(onClick = { model.diagnosticsOpen = true }) {
+                            Text("Review diagnostic logs")
+                        }
+                    }
                 }
             }
         }
         UpdateUi(model)
+        DiagnosticsUi(model)
         if (review > 0) {
             val rows = model.candidates.filter { it.rule.id in model.selected }
             if (rows.isEmpty()) {
@@ -493,10 +498,10 @@ private fun Preferences(model: DebloaterModel) {
             item {
                 Panel {
                     Text("Community", style = MaterialTheme.typography.titleMedium)
-                    Caption("Powered by GitHub Issues. Submissions are public.")
-                    listOf("Feedback" to "feedback.yml", "Suggestions" to "suggestion.yml", "Report a bug" to "bug.yml").forEach { (label, template) ->
-                        TextButton(onClick = { open("$REPO/issues/new?template=$template") }) { Text("$label ↗") }
-                    }
+                    Caption("Choose a report type on GitHub. Issues are public.")
+                    TextButton(onClick = { open("$REPO/issues/new/choose") }) { Text("Open an issue ↗") }
+                    TextButton(onClick = { open("$REPO/pulls") }) { Text("Pull requests ↗") }
+                    TextButton(onClick = { model.diagnosticsOpen = true }) { Text("Review diagnostic logs") }
                 }
             }
             item {

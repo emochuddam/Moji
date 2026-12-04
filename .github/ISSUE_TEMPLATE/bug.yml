@@ -4,7 +4,7 @@ labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: This issue will be public. Leave out personal details, pairing codes, device identifiers and full package lists.
+      value: This issue will be public. Leave out personal details, pairing codes and device identifiers. If you attach a Moji diagnostic log, review it first. Include your package list only if it is relevant and you are comfortable sharing it publicly.
   - type: textarea
     id: details
     attributes:

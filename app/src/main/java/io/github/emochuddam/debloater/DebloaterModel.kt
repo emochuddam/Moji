@@ -34,6 +34,8 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
                 if (connectionMethod == "Shizuku") {
                     clearConnection()
                     message = "Shizuku disconnected."
+                    diagnosticError = true
+                    recordDiagnostic("Shizuku", "Connection lost")
                 }
             }
         }
@@ -88,6 +90,40 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var paired by mutableStateOf(app.getSharedPreferences("adb", 0).getBoolean("paired", false))
         private set
+
+    internal var diagnosticsOpen by mutableStateOf(false)
+    internal var pendingDiagnosticExport: String? = null
+    internal var diagnosticError by mutableStateOf(false)
+        private set
+    private var diagnosticEvents = emptyList<String>()
+    internal var diagnosticInventory by mutableStateOf<List<PackageEntry>?>(null)
+        private set
+    private var diagnosticUser: Int? = null
+    private var diagnosticScanAt: Long? = null
+
+    private fun recordDiagnostic(action: String, result: String) {
+        diagnosticEvents = (diagnosticEvents + "${java.time.Instant.now()} · $action · $result").takeLast(24)
+    }
+
+    internal fun diagnosticReport(includePackages: Boolean): String = buildString {
+        appendLine("Moji diagnostics")
+        appendLine("Moji ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+        appendLine()
+        appendLine("Recent operations")
+        if (diagnosticEvents.isEmpty()) appendLine("No operations recorded in this session.")
+        diagnosticEvents.forEach { appendLine(it) }
+        if (includePackages) {
+            val packages = diagnosticInventory
+            appendLine()
+            if (packages == null) appendLine("Package inventory unavailable. Complete a scan first.")
+            else {
+                appendLine("Package inventory: ${packages.size} entries for Android user $diagnosticUser")
+                diagnosticScanAt?.let { appendLine("Scanned: ${java.time.Instant.ofEpochMilli(it)}") }
+                packages.forEach { appendLine("${it.id} · ${it.type} · ${it.state}") }
+            }
+        }
+    }
 
     private val releaseCheck = ReleaseCheck()
     internal var updateStatus by mutableStateOf(ReleaseStatus(""))
@@ -150,12 +186,17 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         if (busy.isNotEmpty()) return
         busy = label
         message = ""
+        diagnosticError = false
         viewModelScope.launch {
             try {
                 body()
+                if (!diagnosticError) recordDiagnostic(label, "Completed")
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                val transport = connectionMethod ?: "Unconnected"
+                recordDiagnostic(label, "${error.javaClass.simpleName} · $transport")
+                diagnosticError = true
                 runCatching { closeTransport() }
                 clearConnection()
                 message = error.message?.takeIf { it.startsWith("Pair") || it.startsWith("Android") || it.startsWith("Wireless") || it.contains("Shizuku") }
@@ -271,6 +312,9 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         inventory = scan.inventory
         selected = selected.intersect(rows.filter { it.enabled && it.installed }.map { it.rule.id }.toSet())
         lastScan = System.currentTimeMillis()
+        diagnosticUser = current
+        diagnosticScanAt = lastScan
+        diagnosticInventory = scan.inventory
         message = "Scan complete."
     }
 
@@ -327,8 +371,12 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         } catch (_: Exception) {
             runCatching { closeTransport() }
             clearConnection()
+            diagnosticError = true
+            recordDiagnostic("Refresh after package changes", "Failed")
         }
+        if (unresolved > 0) diagnosticError = true
         message = "$verified verified · $unresolved skipped or unverified."
+        recordDiagnostic("Package changes", message)
     }
 
     private fun readHistory(): List<History> = runCatching {
