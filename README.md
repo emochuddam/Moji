@@ -24,14 +24,17 @@ Loved Moji? Donate to support more development. Open **Settings → Donate via U
 
 Different firmware, regions and Android users may show different results. The Apps tab offers a searchable, read-only inventory of packages Android reports for the connected user. Shizuku v13 or later can also handle scanning and package changes. Start Shizuku separately, tap **Apps → Connect → Shizuku**, and grant Moji access. The High tab requires Shizuku running as root.
 
-## Install and pair
+## Install and connect
 
 1. Download the signed APK using the link at the top of this page.
-2. Open the APK on Android and approve installation from your download app when prompted.
-3. Connect to Wi-Fi. Open **Settings → Developer options → Wireless debugging** and enable it.
-4. Choose **Pair device with pairing code**. Using split screen where necessary, open Moji’s ADB setup and enter the displayed pairing port and six-digit code while the Android pairing dialog is active.
-5. After pairing, use discovery or enter the different **connection port** on the main Wireless debugging screen.
-6. Scan, review a candidate’s impact, and disable it first. Use Restore to re-enable a recorded package. Current-user uninstall can delete app data and is offered for a single low-risk candidate. Restore reinstalls an available system copy.
+2. Open the APK on Android and approve installation when prompted.
+3. Open **Apps → Connect** and choose **Wireless debugging** or **Shizuku**.
+
+For **Wireless debugging**, enable it in Android’s Developer options, then choose **Pair device with pairing code**. Enter the pairing port and six-digit code in Moji while the Android pairing screen is active. Use split screen if needed. After pairing, Moji can discover the connection or you can enter the connection port shown on the main Wireless debugging screen.
+
+For **Shizuku**, start Shizuku v13 or later before connecting and grant Moji access when prompted.
+
+After scanning, review a candidate’s impact before disabling it. **Restore** can re-enable an eligible package recorded by Moji. Current-user uninstall can delete app data and is offered for a single low-risk candidate.
 
 ## Build
 
