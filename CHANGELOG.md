@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Combines community reports into a single issue chooser and links to pull requests.
+- Adds a reviewable diagnostic log export with an optional package inventory.
+
 ## 0.1.9
 
 - Replaces connection popups with a dedicated connection screen.
