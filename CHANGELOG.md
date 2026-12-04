@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Adds eight optional Vivo cleanup candidates under Medium for the iQOO Neo 10R reference. Disable is reversible through Restore.
+
 ## 0.1.3
 
 - Moved the UPI donation card to the top of Settings and added a clearly labeled payment button.

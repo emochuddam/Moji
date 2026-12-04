@@ -2,9 +2,9 @@
 
 ![Moji The Debloater — Less clutter. More space.](docs/images/moji-banner.png)
 
-**[Download the signed Android APK (v0.1.3 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.3/moji-0.1.3-preview.apk)** · [Release notes](https://github.com/emochuddam/Moji/releases/tag/0.1.3) · [SHA-256 checksum](https://github.com/emochuddam/Moji/releases/download/0.1.3/moji-0.1.3-preview.apk.sha256)
+**[Download the signed Android APK (v0.1.4 preview)](https://github.com/emochuddam/Moji/releases/download/0.1.4/moji-0.1.4-preview.apk)** · [Release notes](https://github.com/emochuddam/Moji/releases/tag/0.1.4) · [SHA-256 checksum](https://github.com/emochuddam/Moji/releases/download/0.1.4/moji-0.1.4-preview.apk.sha256)
 
-A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging. Preview 0.1.3 is designed for Android 11 and later.
+A native Kotlin and Jetpack Compose Android app for reviewing optional preinstalled packages and making reversible changes through Android Wireless debugging. Preview 0.1.4 is designed for Android 11 and later.
 
 ## Images
 
@@ -17,9 +17,9 @@ Loved Moji? Donate to support more development. Open **Settings → Donate via U
 
 ## Manufacturer support
 
-| Company or brand | Cleanup coverage in 0.1.3 |
+| Company or brand | Cleanup coverage in 0.1.4 |
 | --- | --- |
-| iQOO and vivo | Four allowlisted package rules based on the iQOO Neo 10R (I2221) reference. Each rule requires the exact package ID and system APK path. On-device compatibility is unverified. |
+| iQOO and vivo | Twelve allowlisted package rules based on the iQOO Neo 10R (I2221) reference. Each rule requires the exact package ID and system APK path. On-device compatibility is unverified. |
 | Samsung, Xiaomi, Redmi, POCO, OnePlus, OPPO, realme, Google Pixel, Nothing, Motorola, Honor, Huawei | Device dashboard available on compatible Android builds. Cleanup rules and Wireless debugging compatibility are unverified. |
 
 Different firmware, regions and Android users may show different results. Unknown packages are excluded. Where an Android device does not expose Wireless debugging, only the unprivileged screens are usable.
