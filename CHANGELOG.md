@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Adds a searchable, read-only All apps view for packages Android reports for the connected user.
+
 ## 0.1.6
 
 - Checks for updates automatically and opens Moji when an update notification is tapped.

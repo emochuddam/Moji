@@ -161,6 +161,12 @@ internal fun Caption(text: String) = Text(text, style = MaterialTheme.typography
 private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var connect by rememberSaveable { mutableStateOf(false) }
+    var allApps by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val packages = remember(allApps, model.inventory, query) {
+        if (allApps) model.inventory.filter { it.id.contains(query.trim(), ignoreCase = true) }
+        else emptyList()
+    }
     val rows = model.candidates.filter { it.installed && (filter == 0 && !it.rule.medium || filter == 1 && it.rule.medium) }
     val removed = if (filter == 0) model.candidates.filterNot { it.installed } else emptyList()
     val ready = model.busy.isEmpty()
@@ -194,58 +200,85 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                 }
             }
             item {
-                Text("Clean up", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Caption("${model.candidates.size} classified candidates")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Low", "Medium", "High").forEachIndexed { index, label ->
-                        FilterChip(filter == index, { filter = index; model.clear() }, { Text(label) })
-                    }
-                }
+                FilterChip(allApps, {
+                    allApps = !allApps
+                    model.clear()
+                }, { Text("All apps (read-only)") })
             }
-            item {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("Recommended packages", fontWeight = FontWeight.SemiBold)
-                    if (rows.any { it.enabled && it.installed }) TextButton(onClick = { model.selectVisible(rows) }, enabled = ready) { Text("Select all") }
-                }
-                if (rows.isEmpty()) Caption(if (model.user == null) "Connect Wireless debugging to scan." else "No installed candidates in this risk group.")
-            }
-            items(rows, key = { it.rule.id }) { row ->
-                var expanded by rememberSaveable { mutableStateOf(false) }
-                Panel {
-                    Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                            Text(row.rule.label.take(1), Modifier.padding(10.dp), fontWeight = FontWeight.Bold)
-                        }
-                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                            Text(row.rule.label, fontWeight = FontWeight.SemiBold)
-                            Caption(if (!row.enabled) "Disabled" else "Optional system package")
-                        }
-                        Checkbox(row.rule.id in model.selected, { model.select(row.rule.id) }, enabled = ready && row.enabled && row.installed)
-                    }
-                    AnimatedVisibility(expanded) {
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Caption(row.rule.id)
-                            Text(row.rule.impact, style = MaterialTheme.typography.bodyMedium)
-                            Caption("Risk: ${if (row.rule.medium) "Medium" else "Low"} · Recommended: disable first")
-                        }
-                    }
-                }
-            }
-            if (removed.isNotEmpty()) {
+            if (allApps) {
                 item {
-                    Text("Uninstalled for this user", style = MaterialTheme.typography.titleMedium)
-                    Caption("Reference only · ${removed.size} classified packages")
+                    Text("All apps", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (model.user == null) Caption("Connect Wireless debugging to scan.")
+                    else {
+                        Caption("${packages.size} of ${model.inventory.size} packages for Android user ${model.user}")
+                        OutlinedTextField(
+                            value = query, onValueChange = { query = it }, singleLine = true,
+                            label = { Text("Search package IDs") }, modifier = Modifier.fillMaxWidth()
+                        )
+                        if (packages.isEmpty()) Caption("No matching packages.")
+                    }
                 }
-                items(removed, key = { it.rule.id }) { row ->
+                items(packages, key = { "inventory:${it.id}" }) { entry ->
                     Panel {
-                        Text(row.rule.label, fontWeight = FontWeight.SemiBold)
-                        Caption(row.rule.id)
-                        Caption("Original risk: ${if (row.rule.medium) "Medium" else "Low"}")
+                        Text(entry.id, fontWeight = FontWeight.SemiBold)
+                        Caption("${entry.type} · ${entry.state}")
+                    }
+                }
+            } else {
+                item {
+                    Text("Clean up", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Caption("${model.candidates.size} classified candidates")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Low", "Medium", "High").forEachIndexed { index, label ->
+                            FilterChip(filter == index, { filter = index; model.clear() }, { Text(label) })
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Text("Recommended packages", fontWeight = FontWeight.SemiBold)
+                        if (rows.any { it.enabled && it.installed }) TextButton(onClick = { model.selectVisible(rows) }, enabled = ready) { Text("Select all") }
+                    }
+                    if (rows.isEmpty()) Caption(if (model.user == null) "Connect Wireless debugging to scan." else "No installed candidates in this risk group.")
+                }
+                items(rows, key = { it.rule.id }) { row ->
+                    var expanded by rememberSaveable { mutableStateOf(false) }
+                    Panel {
+                        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                                Text(row.rule.label.take(1), Modifier.padding(10.dp), fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                Text(row.rule.label, fontWeight = FontWeight.SemiBold)
+                                Caption(if (!row.enabled) "Disabled" else "Optional system package")
+                            }
+                            Checkbox(row.rule.id in model.selected, { model.select(row.rule.id) }, enabled = ready && row.enabled && row.installed)
+                        }
+                        AnimatedVisibility(expanded) {
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Caption(row.rule.id)
+                                Text(row.rule.impact, style = MaterialTheme.typography.bodyMedium)
+                                Caption("Risk: ${if (row.rule.medium) "Medium" else "Low"} · Recommended: disable first")
+                            }
+                        }
+                    }
+                }
+                if (removed.isNotEmpty()) {
+                    item {
+                        Text("Uninstalled for this user", style = MaterialTheme.typography.titleMedium)
+                        Caption("Reference only · ${removed.size} classified packages")
+                    }
+                    items(removed, key = { it.rule.id }) { row ->
+                        Panel {
+                            Text(row.rule.label, fontWeight = FontWeight.SemiBold)
+                            Caption(row.rule.id)
+                            Caption("Original risk: ${if (row.rule.medium) "Medium" else "Low"}")
+                        }
                     }
                 }
             }
         }
-        if (model.selected.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surface) {
+        if (!allApps && model.selected.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surface) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${model.selected.size} selected", Modifier.weight(1f))
                 TextButton(onClick = model::clear, enabled = ready) { Text("Clear") }
