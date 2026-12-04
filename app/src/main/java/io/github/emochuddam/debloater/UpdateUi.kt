@@ -19,7 +19,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun UpdateUi(model: DebloaterModel) {
@@ -37,14 +39,39 @@ internal fun UpdateUi(model: DebloaterModel) {
         }
     }
 
-    var installMessage by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var installing by rememberSaveable { mutableStateOf(false) }
+    var installMessage by rememberSaveable { mutableStateOf("") }
+    val installEvent by installUpdateEvents.collectAsState()
+    LaunchedEffect(installEvent) {
+        val event = installEvent ?: return@LaunchedEffect
+        installUpdateEvents.compareAndSet(event, null)
+        when (event) {
+            is InstallUpdateEvent.Confirm -> runCatching { context.startActivity(event.intent) }.onFailure {
+                installing = false
+                installMessage = "Android could not show its installation confirmation."
+            }.let { Unit }
+            is InstallUpdateEvent.Finished -> {
+                installing = false
+                installMessage = event.message
+            }
+        }
+    }
     fun openInstaller() {
         val ready = model.downloadState as? UpdateDownload.Ready ?: return
-        runCatching {
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", ready.file)
-            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        }.onFailure { installMessage = "Android could not open the installer." }
+        if (installing) return
+        installing = true
+        scope.launch {
+            try {
+                installDownloadedUpdate(context.applicationContext, ready.file)
+            } catch (cancelled: CancellationException) {
+                installing = false
+                throw cancelled
+            } catch (_: Exception) {
+                installing = false
+                installMessage = "Moji could not start the Android install session."
+            }
+        }
     }
     val installPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (context.packageManager.canRequestPackageInstalls()) openInstaller()
@@ -68,7 +95,8 @@ internal fun UpdateUi(model: DebloaterModel) {
                         LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
                         Text(if (state.copied == state.total) "Verifying APK…" else "Downloading… ${(fraction * 100).toInt()}%")
                     }
-                    is UpdateDownload.Ready -> Text("Download verified. Confirm the update in Android’s installer.")
+                    is UpdateDownload.Ready -> Text(if (installing) "Waiting for Android to confirm the installation…"
+                        else "Download verified. Install this update from Moji.")
                     is UpdateDownload.Failed -> Text(state.message)
                 }
                 if (installMessage.isNotBlank()) Text(installMessage)
@@ -77,7 +105,7 @@ internal fun UpdateUi(model: DebloaterModel) {
         confirmButton = {
             when (state) {
                 is UpdateDownload.Downloading -> TextButton(onClick = model::cancelUpdateDownload) { Text("Cancel download") }
-                is UpdateDownload.Ready -> TextButton(onClick = {
+                is UpdateDownload.Ready -> TextButton(enabled = !installing, onClick = {
                     installMessage = ""
                     if (context.packageManager.canRequestPackageInstalls()) openInstaller()
                     else runCatching {

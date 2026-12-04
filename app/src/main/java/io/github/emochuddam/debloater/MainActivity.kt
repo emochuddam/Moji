@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -175,16 +176,15 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
     val rows = model.candidates.filter { it.installed && (filter == 0 && !it.rule.medium || filter == 1 && it.rule.medium) }
     val removed = if (filter == 0) model.candidates.filterNot { it.installed } else emptyList()
     val ready = model.busy.isEmpty()
+    if (connect) {
+        ConnectionScreen(model) { connect = false }
+        return
+    }
     Column {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Title("Moji The Debloater", "Less clutter. More space.") }
-                    if (model.user == null) {
-                        AssistChip(onClick = { connect = true }, label = { Text("Connection setup") })
-                    } else {
-                        Caption(if (model.rootConnected) "Root connected" else "Connected")
-                    }
+                Column {
+                    Title("Moji The Debloater", "Less clutter. More space.")
                 }
             }
             item {
@@ -201,8 +201,11 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                             model.user != null -> "Ready to tidy up?"
                             else -> "Let’s connect your device."
                         }, style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { if (model.user == null) connect = true else model.scan() }, enabled = ready) {
-                            Text(if (model.user == null) "Connect" else "Rescan")
+                        if (model.user == null) {
+                            Button(onClick = { connect = true }, enabled = ready) { Text("Connect") }
+                        } else {
+                            Caption("${model.connectionMethod} · ${if (model.rootConnected) "Root" else "Shell"}")
+                            TextButton(onClick = model::scan, enabled = ready) { Text("Rescan") }
                         }
                     }
                     Dragon(Modifier.size(132.dp), model.motion, model.busy, model.user != null, model.selected.size)
@@ -297,17 +300,12 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
             }
         }
     }
-    if (connect) ConnectionChooser(model) { connect = false }
 }
 
 @Composable
-private fun ConnectionChooser(model: DebloaterModel, close: () -> Unit) {
+private fun ConnectionScreen(model: DebloaterModel, close: () -> Unit) {
     var wireless by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf("") }
-    if (wireless) {
-        Connection(model, close)
-        return
-    }
     val request = 140
     DisposableEffect(model) {
         val listener = Shizuku.OnRequestPermissionResultListener { code, result ->
@@ -319,37 +317,63 @@ private fun ConnectionChooser(model: DebloaterModel, close: () -> Unit) {
         Shizuku.addRequestPermissionResultListener(listener)
         onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
     }
-    LaunchedEffect(model.user, model.connectionMethod) {
-        if (model.user != null && model.connectionMethod == "Shizuku") close()
-    }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text("Choose connection method") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { wireless = true }, modifier = Modifier.fillMaxWidth(), enabled = model.busy.isEmpty()) {
-                    Text("Wireless debugging")
+    LaunchedEffect(model.user) { if (model.user != null) close() }
+    val goBack = { if (wireless) wireless = false else close() }
+    BackHandler(onBack = goBack)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            TextButton(onClick = goBack) { Text("‹ Back") }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (wireless) Title("Wireless debugging", "Pair Moji with Android over Wi-Fi.")
+                else Title("Connect Moji", "Choose how Moji accesses the package list.")
+            }
+        }
+        if (wireless) item { WirelessConnection(model) }
+        else {
+            item {
+                ConnectionMethod("Wireless debugging", "Pair from Android Developer options.",
+                    enabled = model.busy.isEmpty(), primary = true) {
+                    wireless = true
+                    notice = ""
                 }
-                Button(onClick = {
+            }
+            item {
+                ConnectionMethod("Shizuku", "Use a running Shizuku service. Root mode unlocks High.",
+                    enabled = model.busy.isEmpty(), primary = false) {
                     notice = ""
                     runCatching {
                         check(Shizuku.pingBinder() && Shizuku.getVersion() >= 13)
                         if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) model.connectShizuku()
                         else Shizuku.requestPermission(request)
                     }.onFailure { notice = "Start Shizuku v13 or newer, then try again." }
-                }, modifier = Modifier.fillMaxWidth(), enabled = model.busy.isEmpty()) { Text("Shizuku") }
-                Caption("High requires Shizuku started in root mode.")
-                if (notice.isNotBlank()) Text(notice)
-                else if (model.busy.isNotBlank()) Text(model.busy)
-                else if (model.message.contains("Shizuku")) Text(model.message)
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = close) { Text("Close") } }
-    )
+            if (notice.isNotBlank() || model.busy.isNotBlank() || model.message.contains("Shizuku")) item {
+                Panel { Text(notice.ifBlank { model.busy.ifBlank { model.message } }) }
+            }
+        }
+    }
 }
 
 @Composable
-private fun Connection(model: DebloaterModel, close: () -> Unit) {
+private fun ConnectionMethod(title: String, description: String, enabled: Boolean, primary: Boolean, select: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = select, enabled = enabled, shape = RoundedCornerShape(24.dp),
+        color = if (primary) colors.secondaryContainer else colors.surface, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(description, style = MaterialTheme.typography.bodyMedium)
+            }
+            Text("›", color = colors.primary, fontSize = 30.sp)
+        }
+    }
+}
+
+@Composable
+private fun WirelessConnection(model: DebloaterModel) {
     val context = LocalContext.current
     var pairing by rememberSaveable { mutableStateOf(!model.paired) }
     var port by rememberSaveable { mutableStateOf("") }
@@ -358,32 +382,36 @@ private fun Connection(model: DebloaterModel, close: () -> Unit) {
     LaunchedEffect(model.paired) {
         if (model.paired) { pairing = false; port = ""; code = "" }
     }
-    LaunchedEffect(model.user) { if (model.user != null) close() }
-    AlertDialog(onDismissRequest = close, title = { Text("Wireless debugging") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (pairing) "In Developer options, open Wireless debugging → Pair device with pairing code. Use split screen if your device closes the pairing dialog when you switch apps."
-                else "Use discovery or enter the connection port shown on the main Wireless debugging screen.")
-                TextButton(onClick = {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
-                }) { Text("Open Developer options") }
-                OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, label = { Text(if (pairing) "Pairing port" else "Connection port") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                if (pairing) OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("Six-digit code") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), visualTransformation = PasswordVisualTransformation(), singleLine = true)
-                TextButton(onClick = { pairing = !pairing; port = ""; code = "" }) { Text(if (pairing) "Already paired?" else "Pair again") }
-                if (model.busy.isNotEmpty()) Caption(model.busy + "…") else if (model.message.isNotEmpty()) Caption(model.message)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
+    Panel {
+        Text(if (pairing) "Pair with a code" else "Connect to this device",
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(if (pairing) "In Developer options, open Wireless debugging and select Pair device with pairing code. Use split screen if Android closes the pairing dialog when you switch apps."
+            else "Use discovery or enter the connection port shown on the main Wireless debugging screen.")
+        TextButton(onClick = {
+            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+        }) { Text("Open Developer options") }
+        OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) },
+            modifier = Modifier.fillMaxWidth(), label = { Text(if (pairing) "Pairing port" else "Connection port") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+        if (pairing) OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Six-digit code") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            visualTransformation = PasswordVisualTransformation(), singleLine = true)
+        Button(
+            onClick = {
                 if (pairing && number != null) { model.pair(number, code); code = "" }
                 else model.connect(number)
-            }, enabled = model.busy.isEmpty() && (number != null && number in 1024..65535 || (!pairing && port.isEmpty())) && (!pairing || code.length == 6)) {
-                Text(if (pairing) "Pair" else if (port.isEmpty()) "Discover" else "Connect")
-            }
-        },
-        dismissButton = { TextButton(onClick = close) { Text("Close") } })
+            },
+            enabled = model.busy.isEmpty() && (number != null && number in 1024..65535 || (!pairing && port.isEmpty())) &&
+                (!pairing || code.length == 6),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (pairing) "Pair device" else if (port.isEmpty()) "Discover connection" else "Connect") }
+        if (model.paired) TextButton(onClick = { pairing = !pairing; port = ""; code = "" }) {
+            Text(if (pairing) "Use saved pairing" else "Pair again")
+        }
+        if (model.busy.isNotEmpty()) Caption(model.busy + "…")
+        else if (model.message.isNotEmpty()) Caption(model.message)
+    }
 }
 
 @Composable
@@ -434,6 +462,10 @@ private fun Preferences(model: DebloaterModel) {
     var about by rememberSaveable { mutableStateOf(false) }
     var donation by rememberSaveable { mutableStateOf(false) }
     var connect by rememberSaveable { mutableStateOf(false) }
+    if (connect) {
+        ConnectionScreen(model) { connect = false }
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
@@ -528,7 +560,6 @@ private fun Preferences(model: DebloaterModel) {
             }
         }
     }
-    if (connect) ConnectionChooser(model) { connect = false }
     if (BuildConfig.DONATIONS_ENABLED && donation) DonationDialog(model.motion) { donation = false }
 }
 

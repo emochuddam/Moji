@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9
+
+- Replaces connection popups with a dedicated connection screen.
+- Installs verified updates through an Android install session initiated in Moji.
+
 ## 0.1.8
 
 - Adds a choice between Wireless debugging and Shizuku v13 or later.
