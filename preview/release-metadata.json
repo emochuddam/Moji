@@ -1,0 +1,9 @@
+{
+  "package": "io.github.emochuddam.debloater",
+  "version": "0.1.8",
+  "versionCode": 9,
+  "asset": "moji-0.1.8-preview.apk",
+  "sha256": "d1662e1558a7962a30565d73b7f9626462155939839d135f9d668feffffd0ff3",
+  "signerSha256": "64ec60ce7e02eeb1351eb610e3ef7f62c05ce758004cc73fb1f1a34ab343a326",
+  "channel": "preview"
+}
