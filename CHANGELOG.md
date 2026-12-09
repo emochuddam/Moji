@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Adds a purple-blue adaptive launcher icon and refreshed project cover artwork.
+
 ## 0.2.1
 
 - Replaces the Android mascot with a liquid scan indicator driven by completed scan work.

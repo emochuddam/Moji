@@ -9,17 +9,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: preview-0.2.1
+          ref: preview-0.2.2
       - name: Verify checksum and publish prerelease
         working-directory: preview
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum -c moji-0.2.1-preview.apk.sha256
-          gh release create 0.2.1 moji-0.2.1-preview.apk moji-0.2.1-preview.apk.sha256 release-metadata.json \
-            --repo "$GITHUB_REPOSITORY" --target main --prerelease --title 'Moji The Debloater 0.2.1 Preview' \
-            --notes 'Liquid scan progress driven by real package queries, larger risk cards, a phone-screen reflection, redesigned navigation, and a What’s new preview before downloading updates.'
+          sha256sum -c moji-0.2.2-preview.apk.sha256
+          gh release create 0.2.2 moji-0.2.2-preview.apk moji-0.2.2-preview.apk.sha256 release-metadata.json \
+            --repo "$GITHUB_REPOSITORY" --target main --prerelease --title 'Moji The Debloater 0.2.2 Preview' \
+            --notes 'New purple-blue adaptive launcher icon and project cover. Includes real liquid scan progress, larger risk cards, an animated phone reflection, rounded navigation, and release notes before downloading updates.'
   android16-smoke:
     permissions:
       contents: read
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: preview-0.2.1
+          ref: preview-0.2.2
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
           distribution: temurin
