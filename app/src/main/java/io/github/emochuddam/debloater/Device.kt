@@ -10,20 +10,15 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.text.format.Formatter
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -58,23 +53,20 @@ internal fun Device(model: DebloaterModel, appearance: () -> Unit) {
         "Last scan" to (model.lastScan?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: "No scan this session")
     )
     var expanded by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val list = rememberLazyListState()
+    val phoneVisible by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.any { it.key == "phone" } } }
+    LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Title("My device", "Hardware & system overview") }
                 TextButton(onClick = appearance) { Text("Appearance") }
             }
         }
-        item {
+        item(key = "phone") {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Canvas(Modifier.size(60.dp, 82.dp)) {
-                            drawRoundRect(Color(0xFF332445), Offset(size.width * .15f, 0f), Size(size.width * .7f, size.height), CornerRadius(12f))
-                            drawRoundRect(Brush.linearGradient(listOf(Color(0xFFF0DBFF), Color(0xFF9675DD))),
-                                Offset(size.width * .19f, size.height * .032f), Size(size.width * .62f, size.height * .94f), CornerRadius(9f))
-                            drawCircle(Color(0xFF332445), 3f, Offset(size.width / 2, size.height * .09f))
-                        }
+                        PhoneIllustration(model.motion && phoneVisible)
                         Column {
                             Caption(Build.MANUFACTURER)
                             Text(Build.MODEL, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)

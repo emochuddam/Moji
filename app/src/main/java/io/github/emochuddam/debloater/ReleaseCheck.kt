@@ -11,7 +11,7 @@ internal const val REPO = "https://github.com/$REPOSITORY"
 internal data class ReleaseStatus(val message: String, val update: ReleaseUpdate? = null)
 internal data class ReleaseUpdate(
     val version: String, val versionCode: Int, val apkUrl: String, val size: Long,
-    val sha256: String, val signerSha256: String
+    val sha256: String, val signerSha256: String, val notes: String = ""
 )
 
 private const val API = "https://api.github.com/repos/$REPOSITORY"
@@ -83,7 +83,8 @@ internal class ReleaseCheck {
             if (code > BuildConfig.VERSION_CODE) {
                 ReleaseStatus("Moji $version ($channel) is available.", ReleaseUpdate(
                     version, code, "$REPO/releases/download/$tag/$apkName", apk.getLong("size"),
-                    info.getString("sha256"), info.getString("signerSha256")
+                    info.getString("sha256"), info.getString("signerSha256"),
+                    release.optString("body").trim().take(3000)
                 ))
             } else ReleaseStatus("You’re up to date on the $channel channel.")
         }.getOrElse { ReleaseStatus("GitHub release details could not be verified.") }

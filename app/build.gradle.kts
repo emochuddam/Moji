@@ -10,8 +10,8 @@ android {
         applicationId = namespace
         minSdk = 30
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.2.0"
+        versionCode = 12
+        versionName = "0.2.1"
         buildConfigField("boolean", "PREVIEW_UPDATES", providers.gradleProperty("mojiPreviewUpdates").map { it.toBooleanStrict().toString() }.orElse("true").get())
         buildConfigField("boolean", "DONATIONS_ENABLED", providers.gradleProperty("mojiDonations").map { it.toBooleanStrict().toString() }.orElse("true").get())
     }

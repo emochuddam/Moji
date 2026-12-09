@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Replaces the Android mascot with a liquid scan indicator driven by completed scan work.
+- Adds larger risk cards, rounded navigation icons and a phone-screen reflection.
+- Shows release notes before an in-app update download.
+
 ## 0.2.0
 
 - Combines community reports into a single issue chooser and links to pull requests.

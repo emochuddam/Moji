@@ -8,6 +8,9 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,6 +101,11 @@ internal fun UpdateUi(model: DebloaterModel) {
                     is UpdateDownload.Ready -> Text(if (installing) "Waiting for Android to confirm the installation…"
                         else "Download verified. Install this update from Moji.")
                     is UpdateDownload.Failed -> Text(state.message)
+                }
+                if (update != null && update.notes.isNotBlank() &&
+                    (state is UpdateDownload.Idle || state is UpdateDownload.Failed)) {
+                    Text("What’s new", style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
+                    Text(update.notes, Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState()))
                 }
                 if (installMessage.isNotBlank()) Text(installMessage)
             }

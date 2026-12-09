@@ -28,7 +28,7 @@ internal fun donationAmount(input: String): String? =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DonationDialog(motion: Boolean, close: () -> Unit) {
+internal fun DonationDialog(close: () -> Unit) {
     val context = LocalContext.current
     var input by rememberSaveable { mutableStateOf("50") }
     var status by rememberSaveable { mutableStateOf("") }
@@ -41,7 +41,6 @@ internal fun DonationDialog(motion: Boolean, close: () -> Unit) {
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Dragon(Modifier.size(110.dp).align(Alignment.CenterHorizontally), motion, "", true, 0, coffee = true)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("20", "50", "100", "200", "500").forEach { option ->
                         FilterChip(input == option, { input = option; status = "" }, { Text("₹$option") })

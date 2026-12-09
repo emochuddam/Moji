@@ -39,7 +39,7 @@ internal fun showUpdateNotification(context: Context, update: ReleaseUpdate) {
     val open = PendingIntent.getActivity(context, 0, launch,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     manager.notify(1, Notification.Builder(context, channel)
-        .setSmallIcon(R.drawable.dragon_icon)
+        .setSmallIcon(R.drawable.moji_icon)
         .setContentTitle("Moji update available")
         .setContentText("Version ${update.version} is ready to download.")
         .setContentIntent(open)

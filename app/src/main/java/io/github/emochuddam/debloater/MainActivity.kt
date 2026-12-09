@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -76,7 +77,6 @@ class MainActivity : ComponentActivity() {
 }
 
 private val tabs = listOf("Apps", "Device", "Restore", "Settings")
-private val icons = listOf("▦", "▯", "↶", "⚙")
 
 @Composable
 private fun Debloater(model: DebloaterModel) {
@@ -95,12 +95,7 @@ private fun Debloater(model: DebloaterModel) {
     val holder = rememberSaveableStateHolder()
     MaterialTheme(colorScheme = scheme) {
         Scaffold(bottomBar = {
-            NavigationBar(containerColor = scheme.surface) {
-                tabs.forEachIndexed { index, name ->
-                    NavigationBarItem(selected = tab == index, onClick = { tab = index },
-                        icon = { Text(icons[index], fontSize = 22.sp) }, label = { Text(name) })
-                }
-            }
+            MojiNavigation(tabs, tab, model.motion) { tab = it }
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (model.busy.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -180,19 +175,21 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
     }
     val rows = model.candidates.filter { it.installed && (filter == 0 && !it.rule.medium || filter == 1 && it.rule.medium) }
     val removed = if (filter == 0) model.candidates.filterNot { it.installed } else emptyList()
+    val list = rememberLazyListState()
+    val scanVisible by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.any { it.key == "scan" } } }
     val ready = model.busy.isEmpty()
     if (connect) {
         ConnectionScreen(model) { connect = false }
         return
     }
     Column {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Column {
                     Title("Moji The Debloater", "Less clutter. More space.")
                 }
             }
-            item {
+            item(key = "scan") {
                 val colors = if (dark) listOf(Color(0xFF35264B), Color(0xFF222D49)) else listOf(Color(0xFFF2E6FF), Color(0xFFE0EBFF))
                 Row(Modifier.fillMaxWidth().background(Brush.linearGradient(colors), RoundedCornerShape(24.dp)).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +210,7 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                             TextButton(onClick = model::scan, enabled = ready) { Text("Rescan") }
                         }
                     }
-                    Dragon(Modifier.size(132.dp), model.motion, model.busy, model.user != null, model.selected.size)
+                    ScanWater(model.scanSteps, model.motion && scanVisible, Modifier.fillMaxWidth(.36f).widthIn(max = 132.dp).aspectRatio(1f))
                 }
             }
             item {
@@ -245,11 +242,9 @@ private fun Apps(model: DebloaterModel, dark: Boolean, review: () -> Unit) {
                 item {
                     Text("Clean up", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Caption("${model.candidates.size} classified candidates")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Low", "Medium", "High").forEachIndexed { index, label ->
-                            FilterChip(filter == index, { filter = index; model.clear() }, { Text(label) },
-                                enabled = index != 2 || model.rootConnected)
-                        }
+                    RiskCards(filter, model.rootConnected, model.motion) {
+                        filter = it
+                        model.clear()
                     }
                     if (!model.rootConnected) Caption("High requires a root connection.")
                 }
@@ -490,8 +485,7 @@ private fun Preferences(model: DebloaterModel) {
                     if (model.updateStatus.update != null) {
                         Button(onClick = {
                             model.updateSheet = true
-                            model.startUpdateDownload()
-                        }) { Text("Download update") }
+                        }) { Text("Review update") }
                     }
                 }
             }
@@ -552,8 +546,8 @@ private fun Preferences(model: DebloaterModel) {
             }
             item {
                 Panel {
-                    Text("Dragon", fontWeight = FontWeight.Bold)
-                    Toggle("Mascot motion", model.motion, model::motion)
+                    Text("Animation", fontWeight = FontWeight.Bold)
+                    Toggle("Motion effects", model.motion, model::motion)
                 }
             }
             item {
@@ -565,7 +559,7 @@ private fun Preferences(model: DebloaterModel) {
             }
         }
     }
-    if (BuildConfig.DONATIONS_ENABLED && donation) DonationDialog(model.motion) { donation = false }
+    if (BuildConfig.DONATIONS_ENABLED && donation) DonationDialog() { donation = false }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

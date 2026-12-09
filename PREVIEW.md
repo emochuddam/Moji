@@ -6,7 +6,7 @@ The reference export contained 479 unique package entries and one Android user-p
 
 The app supports connection discovery and reopening with saved authorization while Android exposes Wireless debugging. Background and reboot recovery, network-change backoff, firmware-triggered scans, authorization reset and background notifications remain pending. The preview uses LibADB Android for same-device pairing and TLS. The library trusts ADB TLS server certificates and this app limits connections to local loopback. There has been no independent security audit.
 
-The Android preview uses a procedural Canvas dragon with blink, pupil tracking, wing and ear pivots, moving limbs, a tail and touch or state reactions. The full expression and motion catalog, speed settings, sounds, and haptics remain pending. No source screenshots were supplied. The Android UI follows the written brief.
+The Android app draws its liquid scan indicator and phone reflection with Compose Canvas. Scan progress reflects completed package queries, classification and final user verification. Motion effects pause outside the visible screen and respect Android’s animation settings.
 
 The preview keeps a local record of app changes and checks restore eligibility against the current user and build fingerprint. Backup import/export, richer installed-package metadata and dependency resolution, selected restore batches, and exact recreation of all package-manager flags remain pending. Restoring a system copy does not recover erased user data. Some device metrics and manufacturer-specific information are unavailable through the standard Android APIs used here. The dashboard shows available values and the data-volume usage.
 

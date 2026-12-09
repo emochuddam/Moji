@@ -51,6 +51,7 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         rootConnected = false
         candidates = emptyList()
         inventory = emptyList()
+        scanSteps = null
         selected = emptySet()
     }
 
@@ -81,6 +82,8 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
     internal var inventory by mutableStateOf(emptyList<PackageEntry>())
         private set
     var candidates by mutableStateOf(emptyList<Candidate>())
+        private set
+    internal var scanSteps by mutableStateOf<Int?>(null)
         private set
     var lastScan by mutableStateOf<Long?>(null)
         private set
@@ -271,12 +274,15 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         scanPackages(current, includeInventory = false).candidates
 
     private suspend fun scanPackages(current: Int, includeInventory: Boolean): PackageScan = io {
-        val paths = Safety.paths(shell("pm list packages -f -u --user $current"))
-        val system = Safety.ids(shell("pm list packages -s -u --user $current"))
-        val thirdParty = Safety.ids(shell("pm list packages -3 -u --user $current"))
-        val installed = Safety.ids(shell("pm list packages --user $current"))
-        val enabled = Safety.ids(shell("pm list packages -e --user $current"))
-        val disabled = Safety.ids(shell("pm list packages -d --user $current"))
+        fun read(command: String): String = shell(command).also {
+            if (includeInventory) scanSteps = (scanSteps ?: 1) + 1
+        }
+        val paths = Safety.paths(read("pm list packages -f -u --user $current"))
+        val system = Safety.ids(read("pm list packages -s -u --user $current"))
+        val thirdParty = Safety.ids(read("pm list packages -3 -u --user $current"))
+        val installed = Safety.ids(read("pm list packages --user $current"))
+        val enabled = Safety.ids(read("pm list packages -e --user $current"))
+        val disabled = Safety.ids(read("pm list packages -d --user $current"))
         val candidates = paths.mapNotNull { (id, path) ->
             if (id in installed && ((id in enabled) == (id in disabled))) return@mapNotNull null
             Safety.candidate(id, path, id in system && id !in thirdParty, Build.MANUFACTURER, Build.MODEL)?.let {
@@ -299,11 +305,22 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
                 PackageEntry(id, type, state)
             }
         } else emptyList()
+        if (includeInventory) scanSteps = 8
         PackageScan(candidates, inventory)
     }
 
     private suspend fun scanNow() {
+        scanSteps = 0
+        try {
+            collectScan()
+        } finally {
+            if (scanSteps != SCAN_STEP_COUNT) scanSteps = null
+        }
+    }
+
+    private suspend fun collectScan() {
         val current = activeUser()
+        scanSteps = 1
         val scan = scanPackages(current, includeInventory = true)
         val rows = scan.candidates
         check(activeUser() == current) { "Android switched users during the scan. Reconnect and scan again." }
@@ -315,6 +332,7 @@ class DebloaterModel(private val app: Application) : AndroidViewModel(app) {
         diagnosticUser = current
         diagnosticScanAt = lastScan
         diagnosticInventory = scan.inventory
+        scanSteps = SCAN_STEP_COUNT
         message = "Scan complete."
     }
 
